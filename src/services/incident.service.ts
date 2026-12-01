@@ -5,6 +5,8 @@ import {
   generateId,
   findById,
   findByTitle,
+  updateById,
+  deleteById,
 } from '../repositories/incident.repository.js';
 
 export class IncidentService {
@@ -41,5 +43,28 @@ export class IncidentService {
 
     incidents.push(newIncident);
     return newIncident;
+  }
+
+  static updateResolved(id: number, resolved: boolean): IIncident {
+    const updated = updateById(id, { resolved });
+    if (!updated) {
+      throw new HttpError('Incidencia no encontrada.', 404);
+    }
+    return updated;
+  }
+
+  static deleteIncident(id: number): IIncident {
+    const incident = findById(id);
+    if (!incident) {
+      throw new HttpError('Incidencia no encontrada.', 404);
+    }
+    if (!incident.resolved) {
+      throw new HttpError('Solo se puede eliminar una incidencia resuelta.', 409);
+    }
+    const deleted = deleteById(id);
+    if (!deleted) {
+      throw new HttpError('Incidencia no encontrada.', 404);
+    }
+    return deleted;
   }
 }

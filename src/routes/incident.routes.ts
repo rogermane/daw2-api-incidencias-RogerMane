@@ -12,5 +12,13 @@ router.post(
   '/',
   (req, res, next) => IncidentController.postIncident(req, res, next)
 );
+router.patch(
+  '/:id',
+  (req, res, next) => IncidentController.patchIncidentById(req, res, next)
+);
+router.delete(
+  '/:id',
+  (req, res, next) => IncidentController.deleteIncidentById(req, res, next)
+);
 
 export default router;

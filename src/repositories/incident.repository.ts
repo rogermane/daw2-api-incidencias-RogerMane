@@ -33,3 +33,23 @@ export function findByTitle(title: string): IIncident | null {
     ) ?? null
   );
 }
+
+export function updateById(
+  id: number,
+  updates: Partial<IIncident>
+): IIncident | null {
+  const incident = findById(id);
+  if (!incident) {
+    return null;
+  }
+  Object.assign(incident, updates);
+  return incident;
+}
+
+export function deleteById(id: number): IIncident | null {
+  const index = incidents.findIndex((incident) => incident.id === id);
+  if (index === -1) {
+    return null;
+  }
+  return incidents.splice(index, 1)[0];
+}

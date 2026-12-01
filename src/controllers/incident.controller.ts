@@ -26,7 +26,11 @@ export class IncidentController {
       const incident = IncidentService.getById(id);
       res.status(200).json({ data: incident });
     } catch (err) {
-      next(err);
+      if (err instanceof HttpError) {
+        next(err);
+        return;
+      }
+      next(new HttpError('Error interno del servidor.', 500));
     }
   }
 
@@ -56,7 +60,69 @@ export class IncidentController {
       const newIncident = IncidentService.create({ title, priority });
       res.status(201).json({ data: newIncident });
     } catch (err) {
-      next(err);
+      if (err instanceof HttpError) {
+        next(err);
+        return;
+      }
+      next(new HttpError('Error interno del servidor.', 500));
+    }
+  }
+
+  // PATCH /incidents/:id
+  static patchIncidentById(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): void {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      next(new HttpError('El ID debe ser un entero positivo.', 400));
+      return;
+    }
+
+    const body = req.body as Record<string, unknown>;
+    const resolved = body.resolved;
+
+    if (typeof resolved !== 'boolean') {
+      next(new HttpError('El campo resolved debe ser booleano.', 400));
+      return;
+    }
+
+    try {
+      const updated = IncidentService.updateResolved(id, resolved);
+      res.status(200).json({ data: updated });
+    } catch (err) {
+      if (err instanceof HttpError) {
+        next(err);
+        return;
+      }
+      next(new HttpError('Error interno del servidor.', 500));
+    }
+  }
+
+  // DELETE /incidents/:id
+  static deleteIncidentById(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): void {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      next(new HttpError('El ID debe ser un entero positivo.', 400));
+      return;
+    }
+
+    try {
+      const deleted = IncidentService.deleteIncident(id);
+      res.status(200).json({ data: deleted });
+    } catch (err) {
+      if (err instanceof HttpError) {
+        next(err);
+        return;
+      }
+      next(new HttpError('Error interno del servidor.', 500));
     }
   }
 }
