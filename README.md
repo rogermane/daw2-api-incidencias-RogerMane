@@ -147,3 +147,71 @@ Para mantener un flujo de trabajo limpio:
 3. Crea una rama para cada nueva funcionalidad o corrección.
 4. Asegúrate de que el nombre de la rama sea descriptivo y siga las convenciones establecidas.
 5. Realiza Pull Requests (PRs) para integrar tus cambios después de que hayan sido revisados.
+
+## Enlace al template original
+
+https://github.com/rogermane/template-node-ts-api-mongo
+
+## Comandos de instalacion y ejecucion
+
+Instala las dependencias:
+
+```pnpm install```
+
+Arranca en modo desarrollo:
+
+```pnpm dev```
+
+Compila TypeScript a JavaScript en la carpeta dist:
+
+```pnpm build```
+
+Ejecuta la version compilada:
+
+```pnpm start:local```
+
+El servidor escucha en el puerto de la variable PORT (por defecto 3000).
+
+## Funcion de las cinco carpetas
+
+- src/routes: define las rutas de la API, asociando cada metodo y URL con el controlador que la atiende. Aqui se monta el router de incidencias bajo /api/v1/incidents.
+- src/controllers: entrada HTTP. Recibe Request y Response de Express, valida los parametros y el cuerpo de la peticion, llama al servicio y construye la respuesta (200, 201, 400, 404, 409). Nunca accede directamente al array de datos.
+- src/services: reglas de negocio. Valida titulos duplicados (sin distinguir mayusculas ni espacios de extremos), genera el id, fija resolved = false en cada alta, ignora campos adicionales del body y decide que significa que el repositorio devuelva null (error 404).
+- src/repositories: unica capa que lee y modifica el array tipado de incidencias en memoria. Ofrece findAll, findById, findByTitle y create. Los datos se restablecen al reiniciar el proceso.
+- src/interfaces: tipos TypeScript del dominio. Define IIncident, Priority = 'low' | 'high' y CreateIncidentDto (solo title y priority, mediante Pick).
+
+## Resultados de las pruebas
+
+Todas las peticiones se realizaron contra http://localhost:3000 (o el puerto configurado en PORT).
+
+Prueba | Endpoint | Estado | Respuesta JSON ejemplo
+-------|----------|--------|------------------------
+Arranque | GET /health | 200 | { "status": "ok" }
+Listado | GET /api/v1/incidents | 200 | { "data": [...] }
+Consulta por ID existente | GET /api/v1/incidents/1 | 200 | { "data": { "id": 1, "title": "Proyector sin señal", "priority": "high", "resolved": false } }
+ID no existente | GET /api/v1/incidents/9999 | 404 | { "error": "Incidencia no encontrada." }
+ID incorrecto | GET /api/v1/incidents/abc | 400 | { "error": "El ID debe ser un entero positivo." }
+Alta valida | POST /api/v1/incidents | 201 | { "data": { "id": 3, "title": "Teclado del puesto 7", "priority": "high", "resolved": false } }
+Titulo duplicado | POST /api/v1/incidents ("  TECLADO DEL PUESTO 7  ") | 409 | { "error": "Ya existe una incidencia con ese titulo." }
+Titulo vacio | POST /api/v1/incidents ("   ") | 400 | { "error": "El titulo no puede estar vacio." }
+Prioridad invalida | POST /api/v1/incidents (priority: "urgent") | 400 | { "error": "La prioridad debe ser \"low\" o \"high\"." }
+
+Comprobaciones adicionales verificadas:
+- id es numerico y nuevo en cada alta.
+- El titulo se guarda sin espacios en los extremos.
+- resolved empieza en false en cada alta.
+- Las altas rechazadas no aumentan el numero de incidencias del listado.
+
+## Recorrido de una peticion POST
+
+El cliente envia POST /api/v1/incidents con { "title": "Teclado del puesto 7", "priority": "high" }.
+
+1. Ruta: Express hace coincidir la URL y el metodo con src/routes/incident.routes.ts, que llama al controlador.
+2. Controlador (src/controllers/incident.controller.ts): valida que title sea string y priority sea "low" o "high" (400 si no). Construye la entrada con solo esos dos campos e ignora cualquier campo adicional del body. Llama al servicio.
+3. Servicio (src/services/incident.service.ts): recorta espacios del titulo, comprueba que no este vacio (400), busca por titulo normalizado en el repositorio y lanza 409 si ya existe sin tocar el array. Si todo es valido, genera el id, fija resolved = false, guarda la incidencia y la devuelve.
+4. Repositorio (src/repositories/incident.repository.ts): unica capa que modifica el array en memoria (incidents.push).
+5. El controlador responde HTTP 201 con { "data": { ... } } conteniendo los cuatro campos de la incidencia creada.
+
+## Cambio del array en memoria por MongoDB
+
+La capa que cambiaria es src/repositories. El repositorio es la unica que accede directamente al array de incidencias, por lo que al sustituirlo por MongoDB solo habria que reimplementar sus metodos (findAll, findById, findByTitle, create) usando Mongoose o el controlador nativo de MongoDB. Los controladores y servicios seguiran igual, pues trabajan con los tipos de dominio (IIncident) y no saben de donde vienen los datos.
