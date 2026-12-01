@@ -1,6 +1,6 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { IncidentService } from '../services/incident.service.js';
-import { IIncident } from '../interfaces/incident.interface.js'
+import { HttpError } from '../middlewares/http-error.js';
 
 export class IncidentController {
   // GET /incidents
@@ -10,35 +10,53 @@ export class IncidentController {
   }
 
   // GET /incidents/:id
-  static getIncidentById(req: Request, res: Response): void {
+  static getIncidentById(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): void {
     const id = Number(req.params.id);
 
-    if (isNaN(id)) {
-      res.status(400).json({ error: 'El ID proporcionado no es válido.' });
+    if (!Number.isInteger(id) || id <= 0) {
+      next(new HttpError('El ID debe ser un entero positivo.', 400));
       return;
     }
 
-    const incident = IncidentService.getById(id);
-
-    if (!incident) {
-      res.status(404).json({ error: 'Incidencia no encontrada.' });
-      return;
+    try {
+      const incident = IncidentService.getById(id);
+      res.status(200).json({ data: incident });
+    } catch (err) {
+      next(err);
     }
-
-    res.status(200).json({ data: incident });
   }
 
   // POST /incidents
-  static postIncident(req: Request, res: Response): void {
+  static postIncident(
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): void {
     const body = req.body as Record<string, unknown>;
 
-    const title = typeof body.title === 'string' ? body.title : '';
-    const priority = body.priority as 'low' | 'high';
+    const title =
+      typeof body.title === 'string' ? body.title : undefined;
+    const priority = body.priority;
 
-    const newIncident = IncidentService.create({ title, priority });
+    if (typeof title !== 'string') {
+      next(new HttpError('El título es obligatorio y debe ser texto.', 400));
+      return;
+    }
 
-    res.status(201).json({
-      data: newIncident,
-    });
+    if (priority !== 'low' && priority !== 'high') {
+      next(new HttpError('La prioridad debe ser "low" o "high".', 400));
+      return;
+    }
+
+    try {
+      const newIncident = IncidentService.create({ title, priority });
+      res.status(201).json({ data: newIncident });
+    } catch (err) {
+      next(err);
+    }
   }
 }
