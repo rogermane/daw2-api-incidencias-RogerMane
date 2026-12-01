@@ -1,3 +1,4 @@
+import { string } from 'joi';
 import { IIncident, CreateIncidentDto } from '../interfaces/incident.interface.js';
 import { incidents, generateId } from '../repositories/incident.repository.js';
 
@@ -10,7 +11,7 @@ export class IncidentService {
     return incidents.find((incident) => incident.id === id);
   }
 
-  static create(data: CreateIncidentDto): IIncident {
+  static create(data: Pick<IIncident, 'title' | 'priority'>): IIncident {
     const trimmedTitle = data.title ? data.title.trim() : '';
 
     if (!trimmedTitle) {
