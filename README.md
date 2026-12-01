@@ -150,7 +150,7 @@ Para mantener un flujo de trabajo limpio:
 
 ## Enlace al template original
 
-https://github.com/rogermane/template-node-ts-api-mongo
+[Template original](https://github.com/rogermane/template-node-ts-api-mongo)
 
 ## Comandos de instalacion y ejecucion
 
@@ -182,7 +182,7 @@ El servidor escucha en el puerto de la variable PORT (por defecto 3000).
 
 ## Resultados de las pruebas
 
-Todas las peticiones se realizaron contra http://localhost:3000 (o el puerto configurado en PORT).
+Todas las peticiones se realizaron contra `localhost:3000` (o el puerto configurado en PORT).
 
 Prueba | Endpoint | Estado | Respuesta JSON ejemplo
 -------|----------|--------|------------------------
@@ -197,6 +197,7 @@ Titulo vacio | POST /api/v1/incidents ("   ") | 400 | { "error": "El titulo no p
 Prioridad invalida | POST /api/v1/incidents (priority: "urgent") | 400 | { "error": "La prioridad debe ser \"low\" o \"high\"." }
 
 Comprobaciones adicionales verificadas:
+
 - id es numerico y nuevo en cada alta.
 - El titulo se guarda sin espacios en los extremos.
 - resolved empieza en false en cada alta.
