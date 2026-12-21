@@ -7,4 +7,5 @@ export interface IIncident {
   resolved: boolean;
 }
 
-export type CreateIncidentDto = Pick<IIncident, 'title' | 'priority'>;
+export type CreateIncidentDTO = Pick<IIncident, 'title' | 'priority'>;
+export type UpdateIncidentDTO = Pick<IIncident, 'id' | 'resolved'>;
