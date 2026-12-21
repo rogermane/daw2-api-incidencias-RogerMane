@@ -1,128 +1,120 @@
-import { Request, Response, NextFunction } from 'express';
-import { IncidentService } from '../services/incident.service.js';
-import { HttpError } from '../middlewares/http-error.js';
+import type { NextFunction, Request, Response } from 'express';
+import type {
+  CreateIncidentDTO,
+  UpdateIncidentDTO,
+  Priority,
+} from '../interfaces/incident.interface.js';
+import { HttpError } from '../errors/http-error.js';
+import { incidentService } from '../services/incident.service.js';
+
+// DETERMINAR QUE EL CUERPO DE LA PETICION ES UN JSON
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+// DETERMINAR QUE EL VALOR DE PRIORIDAD EN LA PETICIÓN ES VÁLIDO
+function isPriority(value: unknown): value is Priority {
+  return value === 'low' || value === 'high';
+}
 
 export class IncidentController {
-  // GET /incidents
-  static getIncidents(req: Request, res: Response): void {
-    const incidents = IncidentService.getAll();
-    res.status(200).json({ data: incidents });
+  // VERIFICAR DATOS PETICION LISTA INCIDENCIA
+  getAll(_req: Request, res: Response, next: NextFunction): void {
+    try {
+      const incidents = incidentService.getAll();
+      res.status(200).json({ data: incidents });
+    } catch (error: unknown) {
+      next(error);
+    }
   }
 
-  // GET /incidents/:id
-  static getIncidentById(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): void {
-    const id = Number(req.params.id);
-
-    if (!Number.isInteger(id) || id <= 0) {
-      next(new HttpError('El ID debe ser un entero positivo.', 400));
-      return;
-    }
-
+  // VERIFICAR DATOS PETICION INCIDENCIA POR ID
+  getById(req: Request, res: Response, next: NextFunction): void {
     try {
-      const incident = IncidentService.getById(id);
+      const id = Number(req.params.id);
+
+      if (!Number.isInteger(id) || id <= 0) {
+        next(new HttpError(400, 'El ID debe ser un entero positivo'));
+        return;
+      }
+
+      const incident = incidentService.getById(id);
       res.status(200).json({ data: incident });
-    } catch (err) {
-      if (err instanceof HttpError) {
-        next(err);
-        return;
-      }
-      next(new HttpError('Error interno del servidor.', 500));
+    } catch (error: unknown) {
+      next(error);
     }
   }
 
-  // POST /incidents
-  static postIncident(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): void {
-    const body = req.body as Record<string, unknown>;
-
-    const title =
-      typeof body.title === 'string' ? body.title : undefined;
-    const priority = body.priority;
-
-    if (typeof title !== 'string') {
-      next(new HttpError('El título es obligatorio y debe ser texto.', 400));
-      return;
-    }
-
-    if (priority !== 'low' && priority !== 'high') {
-      next(new HttpError('La prioridad debe ser "low" o "high".', 400));
-      return;
-    }
-
+  // VERIFICAR DATOS PETICION INCCIDENCIA CREADA
+  create(req: Request, res: Response, next: NextFunction): void {
     try {
-      const newIncident = IncidentService.create({ title, priority });
-      res.status(201).json({ data: newIncident });
-    } catch (err) {
-      if (err instanceof HttpError) {
-        next(err);
-        return;
-      }
-      next(new HttpError('Error interno del servidor.', 500));
+      const input = req.body as CreateIncidentDTO;
+
+      const incident = incidentService.create(input);
+      res.status(201).json({ data: incident });
+    } catch (error: unknown) {
+      next(error);
     }
   }
 
-  // PATCH /incidents/:id
-  static patchIncidentById(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): void {
-    const id = Number(req.params.id);
-
-    if (!Number.isInteger(id) || id <= 0) {
-      next(new HttpError('El ID debe ser un entero positivo.', 400));
-      return;
-    }
-
-    const body = req.body as Record<string, unknown>;
-    const resolved = body.resolved;
-
-    if (typeof resolved !== 'boolean') {
-      next(new HttpError('El campo resolved debe ser booleano.', 400));
-      return;
-    }
-
+  // VERIFICAR DATOS PETICION INCIDENCIA ACTUALIZADA
+  update(req: Request, res: Response, next: NextFunction): void {
     try {
-      const updated = IncidentService.updateResolved(id, resolved);
-      res.status(200).json({ data: updated });
-    } catch (err) {
-      if (err instanceof HttpError) {
-        next(err);
+      const body: unknown = req.body;
+      const id = Number(req.params.id);
+
+      if (!Number.isInteger(id) || id <= 0) {
+        next(new HttpError(400, 'El ID debe ser un entero positivo'));
         return;
       }
-      next(new HttpError('Error interno del servidor.', 500));
+
+      if (!isRecord(body)) {
+        next(new HttpError(400, 'El body debe ser un objeto JSON'));
+        return;
+      }
+
+      const resolved = body.resolved;
+
+      if (typeof resolved !== 'boolean') {
+        next(
+          new HttpError(
+            400,
+            'El campo resolved debe ser un booleano (true o false)'
+          )
+        );
+        return;
+      }
+
+      const boolResolved = resolved.valueOf();
+
+      const input: UpdateIncidentDTO = {
+        id,
+        resolved: boolResolved,
+      };
+
+      const incident = incidentService.update(input);
+      res.status(200).json({ data: incident });
+    } catch (error: unknown) {
+      next(error);
     }
   }
 
-  // DELETE /incidents/:id
-  static deleteIncidentById(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): void {
-    const id = Number(req.params.id);
-
-    if (!Number.isInteger(id) || id <= 0) {
-      next(new HttpError('El ID debe ser un entero positivo.', 400));
-      return;
-    }
-
+  // VERIFICAR DATOS PETICION INCIDENCIA ELIMINADA
+  delete(req: Request, res: Response, next: NextFunction): void {
     try {
-      const deleted = IncidentService.deleteIncident(id);
-      res.status(200).json({ data: deleted });
-    } catch (err) {
-      if (err instanceof HttpError) {
-        next(err);
+      const id = Number(req.params.id);
+
+      if (!Number.isInteger(id) || id <= 0) {
+        next(new HttpError(400, 'El ID debe ser un entero positivo'));
         return;
       }
-      next(new HttpError('Error interno del servidor.', 500));
+
+      const incident = incidentService.delete(id);
+      res.status(200).json({ data: incident });
+    } catch (error: unknown) {
+      next(error);
     }
   }
 }
+
+export const incidentController = new IncidentController();

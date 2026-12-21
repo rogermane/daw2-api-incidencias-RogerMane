@@ -1,70 +1,64 @@
-import { HttpError } from '../middlewares/http-error.js';
-import { IIncident, CreateIncidentDto } from '../interfaces/incident.interface.js';
-import {
-  incidents,
-  generateId,
-  findById,
-  findByTitle,
-  updateById,
-  deleteById,
-} from '../repositories/incident.repository.js';
+import type {
+  CreateIncidentDTO,
+  UpdateIncidentDTO,
+  IIncident,
+} from '../interfaces/incident.interface.js';
+import { HttpError } from '../errors/http-error.js';
+import { incidentRepository } from '../repositories/incidencia.repository.js';
 
 export class IncidentService {
-  static getAll(): IIncident[] {
-    return incidents;
+  // OBTENER LISTA DE INCIDENCIAS
+  getAll(): IIncident[] {
+    return incidentRepository.findAll();
   }
 
-  static getById(id: number): IIncident {
-    const incident = findById(id);
-    if (!incident) {
-      throw new HttpError('Incidencia no encontrada.', 404);
+  // OBTENER INCIDENCIA POR ID
+  getById(id: number): IIncident {
+    const incident = incidentRepository.findById(id);
+
+    if (incident === null) {
+      throw new HttpError(404, 'Incidencia no encontrada');
     }
+
     return incident;
   }
 
-  static create(data: CreateIncidentDto): IIncident {
-    const trimmedTitle = data.title.trim();
+  // OBTENER INCIDENCIA CREATE
+  create(data: CreateIncidentDTO): IIncident {
+    const existingIncident = incidentRepository.findByTitle(data.title);
 
-    if (!trimmedTitle) {
-      throw new HttpError('El título no puede estar vacío.', 400);
+    if (existingIncident !== null) {
+      throw new HttpError(409, 'Ya existe una incidencia con ese título');
     }
 
-    const existing = findByTitle(trimmedTitle);
-    if (existing) {
-      throw new HttpError('Ya existe una incidencia con ese título.', 409);
-    }
-
-    const newIncident: IIncident = {
-      id: generateId(),
-      title: trimmedTitle,
-      priority: data.priority,
-      resolved: false,
-    };
-
-    incidents.push(newIncident);
-    return newIncident;
+    return incidentRepository.create(data);
   }
 
-  static updateResolved(id: number, resolved: boolean): IIncident {
-    const updated = updateById(id, { resolved });
-    if (!updated) {
-      throw new HttpError('Incidencia no encontrada.', 404);
+  // OBTENER INCIDENCIA ACTUALIZADA
+  update(data: UpdateIncidentDTO): IIncident {
+    const incident = incidentRepository.findById(data.id);
+
+    if (incident === null) {
+      throw new HttpError(404, 'Incidencia no encontrada');
     }
-    return updated;
+
+    return incidentRepository.update(data);
   }
 
-  static deleteIncident(id: number): IIncident {
-    const incident = findById(id);
-    if (!incident) {
-      throw new HttpError('Incidencia no encontrada.', 404);
+  // OBTENER MENSAJE INCIDENCIA ELIMINADA
+  delete(id: number): null {
+    const incident = incidentRepository.findById(id);
+
+    if (incident === null) {
+      throw new HttpError(404, 'Incidencia no encontrada');
     }
-    if (!incident.resolved) {
-      throw new HttpError('Solo se puede eliminar una incidencia resuelta.', 409);
+
+    if (incident.resolved === false) {
+      throw new HttpError(409, 'Esta incidencia no esta resuelta aún.');
     }
-    const deleted = deleteById(id);
-    if (!deleted) {
-      throw new HttpError('Incidencia no encontrada.', 404);
-    }
-    return deleted;
+
+    return incidentRepository.delete(id);
   }
 }
+
+export const incidentService = new IncidentService();
